@@ -30,7 +30,9 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.material3.Slider
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
@@ -43,6 +45,8 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import kotlinx.coroutines.delay
+import kotlin.math.roundToInt
 
 @Composable
 fun OtherAppsCard() {
@@ -50,14 +54,24 @@ fun OtherAppsCard() {
     val status by FocusControl.status.collectAsStateWithLifecycle()
     val apps by FocusControl.apps.collectAsStateWithLifecycle()
     val message by FocusControl.message.collectAsStateWithLifecycle()
+    val volumeReady by FocusControl.volumeReady.collectAsStateWithLifecycle()
     var showPicker by remember { mutableStateOf(false) }
+    var helperStatus by remember { mutableStateOf<String?>(null) }
+
+    LaunchedEffect(volumeReady) {
+        while (volumeReady) {
+            helperStatus = FocusControl.volumeStatus()
+            delay(2000)
+        }
+        helperStatus = null
+    }
 
     Card(Modifier.fillMaxWidth()) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            Text("Play other apps together", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
+            Text("Other apps", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
             Text(
-                "Stop selected apps from pausing whatever else is playing, for example YouTube " +
-                    "together with Spotify. This needs Shizuku, which you start once via Wireless debugging.",
+                "Mix the volume of other apps and let them play together, for example YouTube " +
+                    "with Spotify. This needs Shizuku, which you start via Wireless debugging.",
                 style = MaterialTheme.typography.bodyMedium,
             )
 
@@ -98,23 +112,31 @@ fun OtherAppsCard() {
                         Hint("No apps in the list yet. Add one below.")
                     }
                     apps.forEach { app ->
-                        AppRow(app)
+                        AppRow(app, volumeReady)
+                        HorizontalDivider()
                     }
+                    Hint(
+                        when {
+                            !volumeReady -> "Volume control: starting helper…"
+                            helperStatus != null -> "Volume control: $helperStatus"
+                            else -> "Volume control: ready"
+                        },
+                    )
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         OutlinedButton(onClick = { showPicker = true }) {
                             Icon(Icons.Filled.Add, contentDescription = null)
                             Spacer(Modifier.width(6.dp))
                             Text("Add app")
                         }
-                        if (apps.any { it.blocked == true }) {
-                            TextButton(onClick = { FocusControl.resetAll() }) { Text("Turn all off") }
+                        if (apps.any { it.blocked == true || it.volume < 1f }) {
+                            TextButton(onClick = { FocusControl.resetAll() }) { Text("Reset all") }
                         }
                     }
                     Hint(
-                        "Turn the switch on for the app you start second. If that app then refuses " +
-                            "to play, turn it off and try it on the other app. The setting stays " +
-                            "after closing Shizuku. Volume of other apps can't be mixed here; " +
-                            "use their own volume or the phone's volume buttons.",
+                        "Switch: turn it on for the app you start second, so it doesn't pause the " +
+                            "first one. If that app then refuses to play, try the switch on the other " +
+                            "app instead. Volume sliders lower an app relative to the phone's media " +
+                            "volume; they keep working after you close Audio Mixer until the phone restarts.",
                     )
                 }
             }
@@ -137,7 +159,7 @@ fun OtherAppsCard() {
 }
 
 @Composable
-private fun AppRow(app: FocusControl.AppEntry) {
+private fun AppRow(app: FocusControl.AppEntry, volumeReady: Boolean) {
     Row(verticalAlignment = Alignment.CenterVertically) {
         Column(Modifier.weight(1f)) {
             Text(app.label, style = MaterialTheme.typography.bodyLarge)
@@ -164,6 +186,20 @@ private fun AppRow(app: FocusControl.AppEntry) {
         IconButton(onClick = { FocusControl.removeApp(app.packageName) }, enabled = !app.busy) {
             Icon(Icons.Filled.Close, contentDescription = "Remove ${app.label}")
         }
+    }
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        Text("Volume", style = MaterialTheme.typography.labelLarge, modifier = Modifier.width(64.dp))
+        Slider(
+            value = app.volume,
+            onValueChange = { FocusControl.setVolume(app.packageName, it) },
+            enabled = volumeReady,
+            modifier = Modifier.weight(1f),
+        )
+        Text(
+            "${(app.volume * 100).roundToInt()}%",
+            style = MaterialTheme.typography.labelMedium,
+            modifier = Modifier.width(44.dp).padding(start = 8.dp),
+        )
     }
 }
 

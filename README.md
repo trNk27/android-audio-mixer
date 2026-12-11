@@ -9,9 +9,9 @@ An Android app that plays **two audio sources at the same time** and lets you mi
 - Unplugging headphones pauses playback.
 - The app remembers the loaded tracks, positions and mixer settings.
 
-## Play other apps together (Shizuku)
+## Other apps: play together and mix volume (Shizuku)
 
-Normally Android lets only one media app play at a time: starting YouTube pauses Spotify, and the other way round. The **Play other apps together** card can switch this off for chosen apps. It denies those apps the `TAKE_AUDIO_FOCUS` permission, the same thing as running
+Normally Android lets only one media app play at a time: starting YouTube pauses Spotify, and the other way round. The **Other apps** card can switch this off for chosen apps. It denies those apps the `TAKE_AUDIO_FOCUS` permission, the same thing as running
 
 ```
 adb shell cmd appops set com.google.android.youtube TAKE_AUDIO_FOCUS ignore
@@ -24,7 +24,11 @@ Changing another app's permissions needs ADB-level rights, which the app gets fr
 3. Start Shizuku via Wireless debugging. After a reboot you have to do this again, but only when you want to change a switch.
 4. In Audio Mixer, tap *Allow in Shizuku*, then turn on the switch for the app you start **second**.
 
-Whether this works depends on the app: some apps refuse to play when they can't take the audio over. If that happens, turn the switch off for that app and try it on the other one. The mixer's volume sliders only control its own two decks. Android doesn't let one app set another app's volume.
+Whether this works depends on the app: some apps refuse to play when they can't take the audio over. If that happens, turn the switch off for that app and try it on the other one.
+
+### Volume per app
+
+Each app in the list also has a **volume slider**. Shizuku runs a small helper (`VolumeUserService`) with shell rights. Because of those rights, Android's audio service gives the helper a handle to every app's audio player, and the helper calls `setVolume` on the players of the chosen app. Android applies this as a separate multiplier on top of the app's own volume; it's the same mechanism the system uses to lower music under a notification sound. The helper checks twice a second for new players, keeps running after Audio Mixer is closed, and stops when Shizuku stops (for example, after a reboot). The sliders can only turn an app down relative to the phone's media volume, not above it.
 
 ## Install on your phone
 
