@@ -9,6 +9,23 @@ An Android app that plays **two audio sources at the same time** and lets you mi
 - Unplugging headphones pauses playback.
 - The app remembers the loaded tracks, positions and mixer settings.
 
+## Play other apps together (Shizuku)
+
+Normally Android lets only one media app play at a time: starting YouTube pauses Spotify, and the other way round. The **Play other apps together** card can switch this off for chosen apps. It denies those apps the `TAKE_AUDIO_FOCUS` permission, the same thing as running
+
+```
+adb shell cmd appops set com.google.android.youtube TAKE_AUDIO_FOCUS ignore
+```
+
+Changing another app's permissions needs ADB-level rights, which the app gets from [Shizuku](https://shizuku.rikka.app/):
+
+1. Install Shizuku from the Play Store.
+2. Turn on Developer options and then Wireless debugging.
+3. Start Shizuku via Wireless debugging. After a reboot you have to do this again, but only when you want to change a switch.
+4. In Audio Mixer, tap *Allow in Shizuku*, then turn on the switch for the app you start **second**.
+
+Whether this works depends on the app: some apps refuse to play when they can't take the audio over. If that happens, turn the switch off for that app and try it on the other one. The mixer's volume sliders only control its own two decks. Android doesn't let one app set another app's volume.
+
 ## Install on your phone
 
 Every push builds the APK with GitHub Actions (`.github/workflows/build.yml`).

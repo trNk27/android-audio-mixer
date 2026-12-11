@@ -77,6 +77,7 @@ fun MixerScreen(service: MixerService) {
                 DeckCard(service, index, deck)
             }
             MasterCard(service)
+            OtherAppsCard()
             Spacer(Modifier.size(8.dp))
         }
     }

@@ -51,6 +51,7 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
+        FocusControl.init(this)
 
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
             checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED
@@ -80,6 +81,12 @@ class MainActivity : ComponentActivity() {
         // Started *and* bound, so playback survives the activity going away.
         startService(intent)
         bound = bindService(intent, connection, BIND_AUTO_CREATE)
+    }
+
+    override fun onResume() {
+        super.onResume()
+        // The user may have just started Shizuku or changed something there.
+        FocusControl.refresh()
     }
 
     override fun onStop() {
